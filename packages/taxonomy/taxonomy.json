@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "note": "Taxonomie de départ, à valider avec des acteurs de l'ESS. Les slugs sont stables ; les libellés peuvent évoluer.",
+  "causes": [
+    { "slug": "environnement-vivant", "label": "Environnement et protection du vivant", "children": [
+      { "slug": "biodiversite", "label": "Biodiversité" },
+      { "slug": "climat-energie", "label": "Climat et énergie" },
+      { "slug": "protection-animale", "label": "Protection des animaux" } ] },
+    { "slug": "solidarite-precarite", "label": "Solidarité et lutte contre la précarité", "children": [
+      { "slug": "logement", "label": "Logement et hébergement" },
+      { "slug": "aide-alimentaire", "label": "Aide alimentaire" },
+      { "slug": "droits-humains", "label": "Accès aux droits" } ] },
+    { "slug": "education-jeunesse", "label": "Éducation et jeunesse", "children": [
+      { "slug": "soutien-scolaire", "label": "Soutien scolaire" },
+      { "slug": "education-populaire", "label": "Éducation populaire" } ] },
+    { "slug": "inclusion-egalite", "label": "Inclusion, handicap et égalité", "children": [
+      { "slug": "handicap", "label": "Handicap" },
+      { "slug": "egalite", "label": "Égalité et lutte contre les discriminations" } ] },
+    { "slug": "sante-recherche", "label": "Santé et recherche", "children": [
+      { "slug": "accompagnement-malades", "label": "Accompagnement des malades" },
+      { "slug": "recherche-medicale", "label": "Recherche médicale" } ] },
+    { "slug": "insertion-entrepreneuriat", "label": "Insertion et entrepreneuriat social", "children": [
+      { "slug": "insertion-professionnelle", "label": "Insertion professionnelle" },
+      { "slug": "entrepreneuriat-social", "label": "Entrepreneuriat social" } ] },
+    { "slug": "culture-lien-social", "label": "Culture et lien social", "children": [
+      { "slug": "culture-arts", "label": "Culture et arts" },
+      { "slug": "lien-social", "label": "Lien social et rencontres" } ] },
+    { "slug": "alimentation-agriculture", "label": "Alimentation et agriculture durable", "children": [
+      { "slug": "agriculture-durable", "label": "Agriculture durable" },
+      { "slug": "anti-gaspillage", "label": "Lutte contre le gaspillage" } ] }
+  ],
+  "values": [
+    { "slug": "solidarite", "label": "Solidarité" },
+    { "slug": "ecologie", "label": "Écologie" },
+    { "slug": "egalite", "label": "Égalité" },
+    { "slug": "liberte-autonomie", "label": "Autonomie" },
+    { "slug": "cooperation", "label": "Coopération" },
+    { "slug": "transmission", "label": "Transmission" }
+  ],
+  "actions": [
+    { "slug": "aide-directe", "label": "Aider directement les personnes" },
+    { "slug": "sensibilisation", "label": "Sensibiliser" },
+    { "slug": "accompagnement", "label": "Accompagner dans la durée" },
+    { "slug": "evenements", "label": "Organiser des rencontres et des événements" },
+    { "slug": "plaidoyer", "label": "Défendre des droits" },
+    { "slug": "recherche", "label": "Financer la recherche" }
+  ],
+  "discoveryPreferences": [
+    { "slug": "petite-locale", "label": "Une petite association de quartier" },
+    { "slug": "innovante", "label": "Une initiative qui innove" },
+    { "slug": "publics-fragiles", "label": "Un projet auprès de personnes fragiles" },
+    { "slug": "environnement", "label": "Un projet pour l'environnement" }
+  ]
+}

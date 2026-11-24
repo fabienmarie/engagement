@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "note": "Questionnaire aligné sur la maquette (6 étapes). Tout est facultatif. Les options 'disabled' sont affichées mais non sélectionnables (version bêta).",
+  "steps": [
+    { "id": "causes", "dimension": "CAUSES", "multiple": true, "title": "Quelles causes vous tiennent à cœur ?", "options": [
+      { "id": "environnement", "label": "Environnement et protection du vivant", "tags": ["environnement-vivant"] },
+      { "id": "solidarite", "label": "Solidarité et lutte contre la précarité", "tags": ["solidarite-precarite"] },
+      { "id": "education", "label": "Éducation et jeunesse", "tags": ["education-jeunesse"] },
+      { "id": "inclusion", "label": "Inclusion, handicap et égalité", "tags": ["inclusion-egalite"] },
+      { "id": "sante", "label": "Santé et recherche", "tags": ["sante-recherche"] },
+      { "id": "insertion", "label": "Insertion et entrepreneuriat social", "tags": ["insertion-entrepreneuriat"] },
+      { "id": "culture", "label": "Culture et lien social", "tags": ["culture-lien-social"] },
+      { "id": "alimentation", "label": "Alimentation et agriculture durable", "tags": ["alimentation-agriculture"] } ] },
+    { "id": "valeurs", "dimension": "VALUES", "multiple": true, "title": "Quelles valeurs vous ressemblent ?", "options": [
+      { "id": "solidarite", "label": "Solidarité", "tags": ["solidarite"] },
+      { "id": "ecologie", "label": "Écologie", "tags": ["ecologie"] },
+      { "id": "egalite", "label": "Égalité", "tags": ["egalite"] },
+      { "id": "autonomie", "label": "Autonomie", "tags": ["liberte-autonomie"] },
+      { "id": "cooperation", "label": "Coopération", "tags": ["cooperation"] },
+      { "id": "transmission", "label": "Transmission", "tags": ["transmission"] } ] },
+    { "id": "actions", "dimension": "ACTIONS", "multiple": true, "title": "Comment aimez-vous agir ?", "options": [
+      { "id": "aide", "label": "Aider directement les personnes", "tags": ["aide-directe"] },
+      { "id": "sensibiliser", "label": "Sensibiliser", "tags": ["sensibilisation"] },
+      { "id": "accompagner", "label": "Accompagner dans la durée", "tags": ["accompagnement"] },
+      { "id": "evenements", "label": "Organiser des rencontres et des événements", "tags": ["evenements"] },
+      { "id": "droits", "label": "Défendre des droits", "tags": ["plaidoyer"] },
+      { "id": "recherche", "label": "Financer la recherche", "tags": ["recherche"] } ] },
+    { "id": "lieu", "dimension": "TERRITORY", "multiple": false, "title": "Où se situe l'association qui vous touche ?", "options": [
+      { "id": "quartier", "label": "Près de chez moi", "radiusKm": 5 },
+      { "id": "metropole", "label": "Dans la métropole de Nantes", "radiusKm": 25 },
+      { "id": "departement", "label": "En Loire-Atlantique", "radiusKm": 80 },
+      { "id": "france", "label": "Partout en France (bêta)", "disabled": true, "note": "Indisponible pour l'instant" } ] },
+    { "id": "decouverte", "dimension": "DISCOVERY", "multiple": true, "title": "Quel genre d'association cherchez-vous ?", "options": [
+      { "id": "petite", "label": "Une petite association de quartier", "discovery": true },
+      { "id": "innovante", "label": "Une initiative qui innove", "discovery": true },
+      { "id": "fragiles", "label": "Un projet auprès de personnes fragiles", "tags": ["solidarite-precarite", "inclusion-egalite"] },
+      { "id": "environnement", "label": "Un projet pour l'environnement", "tags": ["environnement-vivant"] } ] }
+  ]
+}
