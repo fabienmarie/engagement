@@ -1,0 +1,33 @@
+# dépendances
+node_modules/
+.pnp
+.pnp.js
+
+# builds
+.next/
+out/
+dist/
+build/
+
+# environnement et secrets (ne jamais versionner)
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# base de données locale / imports volumineux
+*.sqlite
+data/raw/
+data/imports/
+
+# système et éditeurs
+.DS_Store
+.vscode/
+.idea/
+
+# tests
+coverage/
