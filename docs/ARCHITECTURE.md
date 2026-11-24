@@ -1,10 +1,10 @@
-# ENGAGEMENT — Étape 1 : Architecture
+# Donnons Ensemble — Étape 1 : Architecture
 
 ## 1. Analyse du besoin (ce qui structure tout)
 
 | Contrainte du brief | Conséquence technique |
 |---|---|
-| Aucune charge pour les associations | Pas de compte, pas de saisie : 100 % des données viennent de sources publiques, enrichies et vérifiées par ENGAGEMENT |
+| Aucune charge pour les associations | Pas de compte, pas de saisie : 100 % des données viennent de sources publiques, enrichies et vérifiées par Donnons Ensemble |
 | Don en ligne obligatoire pour être listé | L'éligibilité est **calculée** (jamais saisie) : au moins un `DonationLink` au statut `VERIFIED` |
 | « Ne jamais inventer » | Chaque champ garde sa provenance, sa date et sa fiabilité ; une valeur absente reste `null` |
 | Matching explicable | Score = somme de contributions pondérées, chacune stockée et affichable ; pas de modèle opaque |
