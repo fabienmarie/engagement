@@ -2,7 +2,10 @@
   "name": "@donnons-ensemble/db",
   "version": "0.1.0",
   "private": true,
+  "main": "index.ts",
+  "types": "index.ts",
   "scripts": {
+    "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",

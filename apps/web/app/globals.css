@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Couleurs provisoires de l'univers Donnons Ensemble, à aligner sur les maquettes de l'étape Design */
+@theme {
+  --color-foret: #1f4d3a;
+  --color-foret-fonce: #163828;
+  --color-sauge: #a8bfa3;
+  --color-sauge-clair: #dde7d9;
+  --color-creme: #faf7f0;
+  --color-sable: #ece3d0;
+  --color-encre: #1c2421;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--color-creme);
+  color: var(--color-encre);
+}

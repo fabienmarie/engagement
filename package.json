@@ -1,0 +1,19 @@
+{
+  "name": "donnons-ensemble",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @donnons-ensemble/web",
+    "build": "npm run build -w @donnons-ensemble/web",
+    "db:migrate": "npm run db:migrate -w @donnons-ensemble/db",
+    "db:seed": "npm run db:seed -w @donnons-ensemble/db",
+    "db:reset": "npm run db:reset -w @donnons-ensemble/db",
+    "db:studio": "npm run db:studio -w @donnons-ensemble/db"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
