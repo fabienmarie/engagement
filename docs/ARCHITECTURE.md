@@ -15,11 +15,14 @@
 ## 2. Choix techniques
 
 - **Next.js 15 (App Router) + TypeScript + Tailwind** : SSR/ISR pour le SEO des fiches et des pages causes, un seul dépôt.
-- **PostgreSQL + PostGIS** : distance et inclusion territoriale en SQL. Hébergement UE (Scaleway ou OVH recommandés, Postgres managé).
-- **Prisma** pour le modèle et les migrations. PostGIS passe par des colonnes `Unsupported(...)` et du SQL brut (`$queryRaw`) pour les requêtes géo.
-  Limite assumée : Drizzle gère PostGIS plus nativement ; si les requêtes géo se multiplient, la bascule est possible.
-- **Séparation frontend/backend logique** dans un monorepo : l'UI n'appelle que des Route Handlers `/api/*` ; la logique métier vit dans des packages indépendants de Next.js (`packages/matching`, `packages/ingest`), donc réutilisables par une future API séparée ou une app mobile.
-- **Jobs d'import** : scripts Node (CLI) lancés par cron/worker, avec une file simple (pg-boss, qui réutilise Postgres, pas de Redis au MVP).
+- **SQLite (MVP)** : un seul fichier de base, aucun serveur à administrer, idéal pour le développement et la démo.
+  - Géographie sans PostGIS : coordonnées `latitude` / `longitude` (WGS84), distance calculée dans l'application (formule de haversine) après un préfiltre par boîte englobante sur un index. Contours de territoires stockés en GeoJSON (texte), test d'inclusion côté application.
+  - Dédoublonnage sans `pg_trgm` : similarité nom + adresse calculée dans l'application (trigrammes ou Jaro-Winkler).
+  - Le fichier `.db` n'est **pas versionné** dans Git : il se recrée à partir des migrations et des seeds.
+- **PostgreSQL (cible production)** : à envisager dès que les écritures concurrentes (imports + trafic public) ou le volume l'exigent. Hébergement UE (Scaleway ou OVH, Postgres managé). Le modèle reste portable : il suffit de changer le `provider` Prisma et, si besoin, de réintroduire PostGIS.
+- **Prisma ≥ 6.2** pour le modèle et les migrations (enums et champs `Json` pris en charge sous SQLite).
+- **Séparation frontend/backend logique** dans un monorepo : l'UI n'appelle que des Route Handlers `/api/*` ; la logique métier vit dans des packages indépendants de Next.js (`packages/matching`, `packages/ingest`, `packages/geo`), donc réutilisables par une future API séparée ou une app mobile.
+- **Jobs d'import** : scripts Node (CLI) lancés par cron/worker, avec une file simple stockée dans la table `Job` (pg-boss écarté car il exige PostgreSQL ; pas de Redis au MVP).
 - **Auth back-office** : Auth.js, comptes admin invités uniquement, 2FA, rôles (`ADMIN`, `EDITOR`), journal d'audit.
 - **Observabilité** : logs JSON (pino), table `ImportRun`/`ImportLog`, Sentry (instance UE).
 - **Analytics** : événements maison anonymes (table `Event`), sans cookie tiers, donc pas de bandeau de consentement nécessaire pour la mesure d'audience propre (à confirmer avec la CNIL / votre DPO).
@@ -42,17 +45,19 @@ engagement/
 │  ├─ components/{ui,questionnaire,results,association,admin}/
 │  └─ styles/tokens.css                    # identité visuelle
 ├─ packages/
-│  ├─ db/            # schema.prisma, migrations, seeds
+│  ├─ db/            # schema.prisma (SQLite), migrations, seeds ; dev.db ignoré par Git
+│  ├─ geo/           # haversine, boîte englobante, inclusion GeoJSON
 │  ├─ matching/      # scoring pur, testé unitairement
 │  ├─ ingest/        # connecteurs RNA, Sirene, API Asso, JOAFE, crawler
 │  │   ├─ sources/   # un connecteur par source
 │  │   ├─ pipeline/  # normalize → dedupe → geocode → classify → detect-site → detect-donation
 │  │   └─ verify/    # vérification périodique des liens de don
+│  ├─ jobs/          # worker qui consomme la table Job
 │  └─ taxonomy/      # causes, valeurs, actions, publics (JSON versionné)
 └─ docs/
 ```
 
-## 4. Modèle de données (voir `schema.prisma`)
+## 4. Modèle de données (voir `packages/db/schema.prisma`)
 
 Principes :
 1. **Identité** : `Association` (clé : RNA `W…`, SIREN/SIRET quand dispo) — données administratives.
@@ -61,8 +66,9 @@ Principes :
 4. **Taxonomie** : `Tag` typé (`CAUSE`, `VALUE`, `ACTION`, `PUBLIC`), hiérarchique. `AssociationTag` porte un poids, une provenance et un statut de validation.
 5. **Questionnaire** : questions et options en base (modifiables sans déploiement), chaque option mappée vers des tags avec un poids.
 6. **Matching** : `MatchingConfig` versionnée (poids paramétrables). Le résultat stocke la décomposition du score (`reasons`).
-7. **RGPD** : `Session` anonyme avec `expiresAt`, réponses liées à la session seulement. Aucune donnée sensible déduite.
+7. **RGPD** : `Session` anonyme avec `expiresAt` (indexé pour la purge), réponses liées à la session seulement. Aucune donnée sensible déduite.
 8. **Qualité** : `ImportRun`, `DuplicateCandidate`, `Exclusion`, `AuditLog`.
+9. **Tâches** : `Job` (type, payload, statut, tentatives, `runAfter`) pour les imports, vérifications de dons et purges.
 
 ## 5. Moteur de matching (conception)
 
@@ -71,7 +77,8 @@ score = Σ wᵢ · sᵢ        w = MatchingConfig (défaut : valeurs .30, causes
 
 s_valeurs, s_causes, s_actions : similarité pondérée entre tags choisis et tags de l'association
                                  (Jaccard pondéré, tags parents comptés à 50 %)
-s_proximité : décroissance selon la distance (PostGIS) ou l'appartenance au territoire choisi
+s_proximité : décroissance selon la distance (haversine sur latitude/longitude, préfiltre par boîte
+              englobante) ou l'appartenance au territoire choisi
 s_découverte: bonus selon petite taille / faible notoriété (proxy : ancienneté de présence, absence
               d'autres signaux) — jamais selon un paiement
 ```
@@ -83,18 +90,20 @@ Les réponses sont facultatives : une dimension non renseignée voit son poids r
 
 1. **Import** RNA (export data.gouv) → `Association` brute + `FieldProvenance`.
 2. **Enrichissement** Sirene / API Association (statut actif, adresse, effectifs si dispo), JOAFE (dissolution, changements).
-3. **Nettoyage / dédoublonnage** : clé RNA puis SIREN, puis similarité nom + adresse → `DuplicateCandidate` pour revue humaine.
+3. **Nettoyage / dédoublonnage** : clé RNA puis SIREN, puis similarité nom + adresse (calculée dans l'application) → `DuplicateCandidate` pour revue humaine.
 4. **Actif ?** radiée/dissoute exclue ; pas d'activité récente → `TO_VERIFY`.
-5. **Géocodage** via la Base Adresse Nationale (API publique) → point PostGIS.
+5. **Géocodage** via la Base Adresse Nationale (API publique) → `latitude` / `longitude`.
 6. **Catégorisation** : objet social + code NAF/objet RNA → tags candidats (`ENRICHED`, non validés).
 7. **Site web** : recherche depuis API Asso/Sirene ; sinon candidat à valider (jamais deviné).
 8. **Don** : crawl du site officiel (liens « don », prestataires connus : HelloAsso, Don en ligne…, etc.) → `DonationLink` en `TO_VERIFY`. Vérification périodique (HTTP + contrôle du bénéficiaire) → `VERIFIED` / `UNREACHABLE` / `OBSOLETE` / `UNCERTAIN_BENEFICIARY`. Au MVP la validation du bénéficiaire passe par un humain dans le back-office.
 
 ## 7. Limites et risques à connaître
 
-- **Mon environnement actuel n'a pas d'accès réseau pour installer des paquets** (npm/pip refusés) : je ne peux pas encore initialiser le projet Next.js ici. Je peux écrire tout le code source ; l'installation et les imports de données réels (RNA, Sirene) devront se faire sur votre machine ou en activant le réseau dans les réglages.
+- **SQLite** : un seul écrivain à la fois. Les imports massifs et le trafic public peuvent se gêner ; activer le mode WAL et planifier les imports hors pointe. Pas de recherche insensible à la casse via Prisma (`mode: "insensitive"`) : normaliser les noms (minuscules, sans accents) dans une colonne dédiée si besoin. Passage à PostgreSQL prévu pour la production.
+- **Hébergement** : SQLite demande un disque persistant ; les plateformes serverless (fonctions éphémères) ne conviennent pas sans service dédié (ex. Turso / libSQL).
+- **Environnement de développement** : l'installation de paquets (npm) n'est pas possible dans l'environnement de Claude ; l'installation et les imports de données réels (RNA, Sirene) se font sur votre machine.
 - **Détection des dons** : le crawl produit des *candidats*. Sans validation humaine, le taux d'erreur serait trop élevé pour afficher un lien actif. D'où le statut `TO_VERIFY` par défaut.
-- **Catégorisation automatique** : approximative ; prévoir une revue admin sur les premiers centaines de structures.
+- **Catégorisation automatique** : approximative ; prévoir une revue admin sur les premières centaines de structures.
 - **Éligibilité fiscale** : non affirmée (reçus fiscaux, intérêt général). Mention explicite sur les fiches.
 - **Légalité du crawl** : respecter robots.txt, rate limiting, user-agent identifié.
 - **RGPD** : données de personnes physiques dans le RNA (dirigeants) non importées : minimisation.

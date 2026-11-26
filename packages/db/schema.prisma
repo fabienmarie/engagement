@@ -1,15 +1,15 @@
-// ENGAGEMENT — modèle de données MVP (PostgreSQL + PostGIS)
-// Extensions requises : postgis, pg_trgm (similarité de noms pour le dédoublonnage)
+// Donnons Ensemble — modèle de données MVP (SQLite)
+// Prérequis : Prisma ORM ≥ 6.2 (enums et champs Json pris en charge sous SQLite)
+// Géographie : PostGIS remplacé par latitude/longitude (calcul de distance côté application)
+// Dédoublonnage : pg_trgm remplacé par un calcul de similarité côté application
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["postgresqlExtensions"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  extensions = [postgis, pg_trgm]
+  provider = "sqlite"
+  url      = env("DATABASE_URL") // ex. file:./dev.db
 }
 
 // ───────────── Territoires (paramétrables, jamais codés en dur) ─────────────
@@ -23,15 +23,17 @@ enum TerritoryLevel {
 }
 
 model Territory {
-  id        String         @id @default(cuid())
-  level     TerritoryLevel
-  code      String // code INSEE / code département / code région
-  name      String
-  parentId  String?
-  parent    Territory?     @relation("TerritoryTree", fields: [parentId], references: [id])
-  children  Territory[]    @relation("TerritoryTree")
-  isLaunch  Boolean        @default(false) // territoires ouverts au lancement (ex. Nantes Métropole, 44)
-  boundary  Unsupported("geography(MultiPolygon,4326)")?
+  id           String         @id @default(cuid())
+  level        TerritoryLevel
+  code         String // code INSEE / code département / code région
+  name         String
+  parentId     String?
+  parent       Territory?     @relation("TerritoryTree", fields: [parentId], references: [id])
+  children     Territory[]    @relation("TerritoryTree")
+  isLaunch     Boolean        @default(false) // territoires ouverts au lancement (ex. Nantes Métropole, 44)
+  boundary     String? // contour en GeoJSON (texte), test d'inclusion côté application
+  centerLat    Float? // centre approximatif, utile pour la proximité
+  centerLng    Float?
   associations Association[]
 
   @@unique([level, code])
@@ -71,30 +73,32 @@ model Association {
   size         Int? // effectif si connu, sinon null
   notoriety    Float? // 0..1 estimé, null si inconnu (sert au « bonus découverte »)
 
-  addressLine  String?
-  postalCode   String?
-  city         String?
-  territoryId  String?
-  territory    Territory?        @relation(fields: [territoryId], references: [id])
-  location     Unsupported("geography(Point,4326)")?
+  addressLine String?
+  postalCode  String?
+  city        String?
+  territoryId String?
+  territory   Territory? @relation(fields: [territoryId], references: [id])
+  latitude    Float? // WGS84, issu du géocodage BAN
+  longitude   Float?
 
   taxReceiptNote String? // jamais d'affirmation automatique d'éligibilité fiscale
 
-  tags         AssociationTag[]
+  tags          AssociationTag[]
   donationLinks DonationLink[]
-  provenance   FieldProvenance[]
-  sources      SourceRecord[]
-  exclusion    Exclusion?
-  duplicatesA  DuplicateCandidate[] @relation("DupA")
-  duplicatesB  DuplicateCandidate[] @relation("DupB")
-  matchResults MatchResult[]
+  provenance    FieldProvenance[]
+  sources       SourceRecord[]
+  exclusion     Exclusion?
+  duplicatesA   DuplicateCandidate[] @relation("DupA")
+  duplicatesB   DuplicateCandidate[] @relation("DupB")
+  matchResults  MatchResult[]
 
   lastVerifiedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([territoryId])
   @@index([status, visibility])
+  @@index([latitude, longitude]) // préfiltre par boîte englobante avant le calcul de distance
 }
 
 // ───────────── Sources et provenance ─────────────
@@ -102,7 +106,7 @@ model Association {
 enum DataLayer {
   PUBLIC_ADMIN // RNA, Sirene, JOAFE
   PUBLISHED_BY_ASSOCIATION // site officiel, page de don
-  ENRICHED // déduit par ENGAGEMENT (catégorisation, géocodage)
+  ENRICHED // déduit par Donnons Ensemble (catégorisation, géocodage)
   TEAM_VERIFIED // validé par un humain de l'équipe
 }
 
@@ -113,26 +117,26 @@ enum Reliability {
 }
 
 model Source {
-  id       String @id @default(cuid())
-  code     String @unique // rna, sirene, api_asso, joafe, website, bano
-  name     String
-  baseUrl  String?
-  records  SourceRecord[]
-  fields   FieldProvenance[]
+  id      String            @id @default(cuid())
+  code    String            @unique // rna, sirene, api_asso, joafe, website, bano
+  name    String
+  baseUrl String?
+  records SourceRecord[]
+  fields  FieldProvenance[]
 }
 
 // Enregistrement brut tel que reçu (permet de rejouer le pipeline)
 model SourceRecord {
-  id            String   @id @default(cuid())
+  id            String       @id @default(cuid())
   sourceId      String
-  source        Source   @relation(fields: [sourceId], references: [id])
+  source        Source       @relation(fields: [sourceId], references: [id])
   associationId String?
   association   Association? @relation(fields: [associationId], references: [id])
   externalId    String // identifiant dans la source
   payload       Json
   collectedAt   DateTime
   importRunId   String?
-  importRun     ImportRun? @relation(fields: [importRunId], references: [id])
+  importRun     ImportRun?   @relation(fields: [importRunId], references: [id])
 
   @@unique([sourceId, externalId])
 }
@@ -166,19 +170,19 @@ enum DonationVerificationStatus {
 }
 
 model DonationLink {
-  id                            String                     @id @default(cuid())
-  associationId                 String
-  association                   Association                @relation(fields: [associationId], references: [id], onDelete: Cascade)
-  donation_url                  String // jamais inventée : issue d'une détection ou d'une saisie admin
-  donation_provider             String? // site officiel, HelloAsso, autre
-  beneficiaryName               String? // bénéficiaire affiché sur la page de don
-  donation_url_verified         Boolean                    @default(false)
-  donation_last_checked         DateTime?
-  donation_verification_status  DonationVerificationStatus @default(TO_VERIFY)
-  detectedBy                    String // crawler | admin
-  verifiedById                  String?
-  verifiedBy                    AdminUser?                 @relation(fields: [verifiedById], references: [id])
-  clicks                        Event[]
+  id                           String                     @id @default(cuid())
+  associationId                String
+  association                  Association                @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  donation_url                 String // jamais inventée : issue d'une détection ou d'une saisie admin
+  donation_provider            String? // site officiel, HelloAsso, autre
+  beneficiaryName              String? // bénéficiaire affiché sur la page de don
+  donation_url_verified        Boolean                    @default(false)
+  donation_last_checked        DateTime?
+  donation_verification_status DonationVerificationStatus @default(TO_VERIFY)
+  detectedBy                   String // crawler | admin
+  verifiedById                 String?
+  verifiedBy                   AdminUser?                 @relation(fields: [verifiedById], references: [id])
+  clicks                       Event[]
 
   // Règle d'affichage : seul VERIFIED active le bouton « Soutenir cette association »
   @@index([associationId, donation_verification_status])
@@ -194,18 +198,18 @@ enum TagKind {
 }
 
 model Tag {
-  id       String  @id @default(cuid())
-  kind     TagKind
-  slug     String
-  label    String
-  icon     String?
-  parentId String?
-  parent   Tag?    @relation("TagTree", fields: [parentId], references: [id])
-  children Tag[]   @relation("TagTree")
-  relatedTo TagRelation[] @relation("TagFrom") // pour l'affinité croisée
-  relatedBy TagRelation[] @relation("TagTo")
+  id           String              @id @default(cuid())
+  kind         TagKind
+  slug         String
+  label        String
+  icon         String?
+  parentId     String?
+  parent       Tag?                @relation("TagTree", fields: [parentId], references: [id])
+  children     Tag[]               @relation("TagTree")
+  relatedTo    TagRelation[]       @relation("TagFrom") // pour l'affinité croisée
+  relatedBy    TagRelation[]       @relation("TagTo")
   associations AssociationTag[]
-  options  QuestionOptionTag[]
+  options      QuestionOptionTag[]
 
   @@unique([kind, slug])
 }
@@ -244,20 +248,20 @@ enum Dimension {
 }
 
 model Question {
-  id        String    @id @default(cuid())
+  id        String           @id @default(cuid())
   dimension Dimension
   position  Int
   title     String
   help      String?
-  multiple  Boolean   @default(true)
-  active    Boolean   @default(true)
+  multiple  Boolean          @default(true)
+  active    Boolean          @default(true)
   options   QuestionOption[]
 }
 
 model QuestionOption {
-  id         String   @id @default(cuid())
+  id         String              @id @default(cuid())
   questionId String
-  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  question   Question            @relation(fields: [questionId], references: [id], onDelete: Cascade)
   label      String
   icon       String?
   position   Int
@@ -278,14 +282,16 @@ model QuestionOptionTag {
 // ───────────── Sessions anonymes et réponses (RGPD) ─────────────
 
 model Session {
-  id          String   @id @default(cuid()) // identifiant opaque en cookie
-  createdAt   DateTime @default(now())
+  id          String        @id @default(cuid()) // identifiant opaque en cookie
+  createdAt   DateTime      @default(now())
   expiresAt   DateTime // conservation limitée (ex. 30 jours), purge planifiée
   completedAt DateTime?
   territoryId String? // choix de territoire, facultatif
   answers     Answer[]
   results     MatchResult[]
   events      Event[]
+
+  @@index([expiresAt]) // purge des sessions expirées
 }
 
 model Answer {
@@ -300,17 +306,17 @@ model Answer {
 // ───────────── Matching ─────────────
 
 model MatchingConfig {
-  id               String   @id @default(cuid())
-  version          Int      @unique
-  active           Boolean  @default(false)
-  wValues          Float    @default(0.30)
-  wCauses          Float    @default(0.25)
-  wActions         Float    @default(0.20)
-  wProximity       Float    @default(0.15)
-  wDiscovery       Float    @default(0.10)
-  directThreshold  Float    @default(0.6)
-  createdAt        DateTime @default(now())
-  results          MatchResult[]
+  id              String        @id @default(cuid())
+  version         Int           @unique
+  active          Boolean       @default(false)
+  wValues         Float         @default(0.30)
+  wCauses         Float         @default(0.25)
+  wActions        Float         @default(0.20)
+  wProximity      Float         @default(0.15)
+  wDiscovery      Float         @default(0.10)
+  directThreshold Float         @default(0.6)
+  createdAt       DateTime      @default(now())
+  results         MatchResult[]
 }
 
 enum MatchCategory {
@@ -346,16 +352,39 @@ enum EventType {
 }
 
 model Event {
-  id             String         @id @default(cuid())
+  id             String        @id @default(cuid())
   type           EventType
   sessionId      String?
-  session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  session        Session?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   associationId  String?
   donationLinkId String?
-  donationLink   DonationLink?  @relation(fields: [donationLinkId], references: [id])
-  createdAt      DateTime       @default(now())
+  donationLink   DonationLink? @relation(fields: [donationLinkId], references: [id])
+  createdAt      DateTime      @default(now())
 
   @@index([type, createdAt])
+}
+
+// ───────────── File de tâches (remplace pg-boss, qui exige PostgreSQL) ─────────────
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+model Job {
+  id        String    @id @default(cuid())
+  type      String // import_rna, verify_donations, purge_sessions...
+  payload   Json?
+  status    JobStatus @default(PENDING)
+  attempts  Int       @default(0)
+  runAfter  DateTime  @default(now())
+  lastError String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, runAfter])
 }
 
 // ───────────── Qualité des données et administration ─────────────
@@ -368,10 +397,10 @@ enum ImportStatus {
 }
 
 model ImportRun {
-  id         String       @id @default(cuid())
+  id         String         @id @default(cuid())
   sourceCode String
-  status     ImportStatus @default(RUNNING)
-  startedAt  DateTime     @default(now())
+  status     ImportStatus   @default(RUNNING)
+  startedAt  DateTime       @default(now())
   endedAt    DateTime?
   stats      Json? // créées / mises à jour / rejetées
   logs       ImportLog[]
@@ -400,7 +429,7 @@ model DuplicateCandidate {
   bId        String
   a          Association     @relation("DupA", fields: [aId], references: [id])
   b          Association     @relation("DupB", fields: [bId], references: [id])
-  similarity Float
+  similarity Float // calculée côté application (ex. trigrammes ou Jaro-Winkler sur nom + adresse)
   status     DuplicateStatus @default(PENDING)
 
   @@unique([aId, bId])
@@ -421,14 +450,14 @@ enum AdminRole {
 }
 
 model AdminUser {
-  id          String   @id @default(cuid())
-  email       String   @unique
-  role        AdminRole @default(EDITOR)
-  totpSecret  String? // 2FA
-  createdAt   DateTime @default(now())
-  audits      AuditLog[]
-  exclusions  Exclusion[]
-  verifiedFields FieldProvenance[]
+  id                String            @id @default(cuid())
+  email             String            @unique
+  role              AdminRole         @default(EDITOR)
+  totpSecret        String? // 2FA
+  createdAt         DateTime          @default(now())
+  audits            AuditLog[]
+  exclusions        Exclusion[]
+  verifiedFields    FieldProvenance[]
   verifiedDonations DonationLink[]
 }
 

@@ -19,8 +19,12 @@ build/
 npm-debug.log*
 pnpm-debug.log*
 
-# base de données locale / imports volumineux
+# base de données locale (SQLite) / imports volumineux
 *.sqlite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 data/raw/
 data/imports/
 
