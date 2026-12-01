@@ -3,12 +3,10 @@ import path from "node:path";
 
 /**
  * Source des données : l'onglet « Associations » du Google Sheet, publié sur le web au format CSV.
- * - SHEET_CSV_URL renseignée : le site lit le tableur et le relit au plus toutes les 5 minutes.
+ * Le tableur est lu au moment de la construction du site (toutes les heures sur GitHub Pages).
+ * - SHEET_CSV_URL renseignée : le site lit le tableur.
  * - SHEET_CSV_URL absente (développement) : le site lit data/associations-exemple.csv (associations fictives).
  */
-
-/** Délai (en secondes) avant de relire le tableur. */
-export const REVALIDATE_SECONDS = 300;
 
 export interface Association {
   id: string;
@@ -135,15 +133,26 @@ export function rowsToAssociations(rows: string[][]): Association[] {
 async function loadCsv(): Promise<string> {
   const url = process.env.SHEET_CSV_URL;
   if (url) {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } });
+    const res = await fetch(url);
+    // En cas d'erreur, la construction échoue : la version déjà en ligne reste affichée
     if (!res.ok) throw new Error(`Lecture du tableur impossible (HTTP ${res.status}). Vérifier SHEET_CSV_URL.`);
     return res.text();
+  }
+  // Sur GitHub, on refuse de publier les associations fictives par erreur
+  if (process.env.GITHUB_ACTIONS === "true") {
+    throw new Error(
+      "SHEET_CSV_URL manquante : ajouter la variable dans Settings > Secrets and variables > Actions > Variables.",
+    );
   }
   return readFile(path.join(process.cwd(), "data", "associations-exemple.csv"), "utf8");
 }
 
-export async function getAssociations(): Promise<Association[]> {
-  return rowsToAssociations(parseCsv(await loadCsv()));
+// Une seule lecture du tableur par construction du site : toutes les pages voient les mêmes données
+let cache: Promise<Association[]> | undefined;
+
+export function getAssociations(): Promise<Association[]> {
+  cache ??= loadCsv().then((csv) => rowsToAssociations(parseCsv(csv)));
+  return cache;
 }
 
 export async function getAssociation(id: string): Promise<Association | undefined> {

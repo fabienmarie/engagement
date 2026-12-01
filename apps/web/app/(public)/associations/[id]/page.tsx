@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoBadge } from "@/components/demo-badge";
 import { DonateButton } from "@/components/donate-button";
-import { getAssociation } from "@/lib/sheet";
+import { getAssociation, getAssociations } from "@/lib/sheet";
 
-export const revalidate = 300; // secondes, comme REVALIDATE_SECONDS
+// Une page par association est créée au moment de la construction du site
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  const ids = (await getAssociations()).map((a) => ({ id: a.id }));
+  // Tableur vide : une page « introuvable » évite l'échec de la construction
+  return ids.length > 0 ? ids : [{ id: "aucune" }];
+}
 
 type Params = Promise<{ id: string }>;
 

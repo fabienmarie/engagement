@@ -51,7 +51,7 @@ export default function MethodePage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Mentions légales</h2>
         <p>Éditeur du site : [à compléter avant la mise en ligne : nom, adresse, contact].</p>
-        <p>Hébergeur : [à compléter : nom, adresse, téléphone de l'hébergeur].</p>
+        <p>Hébergeur : GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
         <p>Une erreur sur une association ? Écrivez-nous : [adresse e-mail à compléter].</p>
       </section>
     </article>

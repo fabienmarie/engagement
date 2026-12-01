@@ -18,10 +18,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               Donnons Ensemble
             </Link>
             <div className="flex gap-5 text-sm font-medium">
-              <Link href="/decouvrir" className="hover:text-foret hover:underline">
+              <Link href="/decouvrir/" className="hover:text-foret hover:underline">
                 Découvrir
               </Link>
-              <Link href="/associations" className="hover:text-foret hover:underline">
+              <Link href="/associations/" className="hover:text-foret hover:underline">
                 Associations
               </Link>
             </div>
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
         <footer className="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-8 text-sm text-encre/70">
           <p>Aucune mise en avant payante. Donnons Ensemble ne perçoit rien sur les dons.</p>
-          <Link href="/methode" className="underline hover:text-foret">
+          <Link href="/methode/" className="underline hover:text-foret">
             Méthode, confidentialité et mentions légales
           </Link>
         </footer>

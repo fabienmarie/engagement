@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { getAssociations } from "@/lib/sheet";
 
-export const revalidate = 300; // secondes, comme REVALIDATE_SECONDS
-
 const PROMISES = [
   { title: "Aucun compte à créer", text: "Vos réponses ne sont ni enregistrées ni transmises : elles restent dans l'adresse de la page." },
   { title: "Des suggestions expliquées", text: "Pour chaque association, vous voyez pourquoi elle vous est proposée." },
@@ -23,10 +21,10 @@ export default async function HomePage() {
           directement.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/decouvrir" className="rounded-full bg-creme px-5 py-3 font-medium text-foret hover:bg-sable">
+          <Link href="/decouvrir/" className="rounded-full bg-creme px-5 py-3 font-medium text-foret hover:bg-sable">
             Trouver mon association
           </Link>
-          <Link href="/associations" className="rounded-full border border-sauge px-5 py-3 font-medium hover:bg-foret-fonce">
+          <Link href="/associations/" className="rounded-full border border-sauge px-5 py-3 font-medium hover:bg-foret-fonce">
             Voir les {count} associations
           </Link>
         </div>
