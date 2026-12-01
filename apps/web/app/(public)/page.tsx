@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { prisma, Visibility } from "@donnons-ensemble/db";
+import { getAssociations } from "@/lib/sheet";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300; // secondes, comme REVALIDATE_SECONDS
 
 const PROMISES = [
-  { title: "Aucun compte à créer", text: "Vos réponses restent anonymes et sont effacées automatiquement." },
+  { title: "Aucun compte à créer", text: "Vos réponses ne sont ni enregistrées ni transmises : elles restent dans l'adresse de la page." },
   { title: "Des suggestions expliquées", text: "Pour chaque association, vous voyez pourquoi elle vous est proposée." },
-  { title: "Votre don va à l'association", text: "Vous donnez sur sa propre page de don, sans intermédiaire." },
+  { title: "Votre don va à l'association", text: "Vous donnez sur sa propre page de don, sans intermédiaire ni commission." },
 ];
 
 export default async function HomePage() {
-  const listed = await prisma.association.count({ where: { visibility: Visibility.LISTED } });
+  const count = (await getAssociations()).length;
 
   return (
     <div className="space-y-10">
@@ -19,14 +19,15 @@ export default async function HomePage() {
           Trouvez une association près de chez vous qui vous ressemble.
         </h1>
         <p className="mt-4 max-w-xl text-sauge-clair">
-          Répondez à quelques questions, découvrez des associations locales, puis soutenez-les directement.
+          Répondez à quelques questions, découvrez des associations de Nantes et de Loire-Atlantique, puis soutenez-les
+          directement.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/decouvrir" className="rounded-full bg-creme px-5 py-3 font-medium text-foret hover:bg-sable">
-            Commencer le questionnaire
+            Trouver mon association
           </Link>
           <Link href="/associations" className="rounded-full border border-sauge px-5 py-3 font-medium hover:bg-foret-fonce">
-            Voir les associations
+            Voir les {count} associations
           </Link>
         </div>
       </section>
@@ -39,8 +40,6 @@ export default async function HomePage() {
           </div>
         ))}
       </section>
-
-      <p className="text-sm text-encre/70">{listed} associations disponibles dans cette version de développement.</p>
     </div>
   );
 }

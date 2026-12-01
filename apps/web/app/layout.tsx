@@ -28,8 +28,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 py-8 text-sm text-encre/70">
-          Version de développement : les associations affichées sont fictives.
+        <footer className="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-8 text-sm text-encre/70">
+          <p>Aucune mise en avant payante. Donnons Ensemble ne perçoit rien sur les dons.</p>
+          <Link href="/methode" className="underline hover:text-foret">
+            Méthode, confidentialité et mentions légales
+          </Link>
         </footer>
       </body>
     </html>

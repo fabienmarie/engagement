@@ -1,45 +1,59 @@
 import Link from "next/link";
-import { prisma, TagKind, Visibility } from "@donnons-ensemble/db";
-import { DemoBadge } from "@/components/demo-badge";
-import { associationName } from "@/lib/format";
+import { AssociationCard } from "@/components/association-card";
+import { DonateButton } from "@/components/donate-button";
+import { getAssociations } from "@/lib/sheet";
+import { MAIN_CAUSES, mainCauseSlugs } from "@/lib/taxonomy";
 
-export const dynamic = "force-dynamic";
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function AssociationsPage() {
-  // Seules les associations éligibles (don vérifié) sont listées
-  const associations = await prisma.association.findMany({
-    where: { visibility: Visibility.LISTED },
-    orderBy: { legalName: "asc" },
-    include: { tags: { where: { tag: { kind: TagKind.CAUSE } }, include: { tag: true } } },
-  });
+export default async function AssociationsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { cause } = await searchParams;
+  const selected = typeof cause === "string" ? cause : undefined;
+  const all = await getAssociations();
+  const associations = selected ? all.filter((a) => mainCauseSlugs(a).includes(selected)) : all;
+
+  // On n'affiche que les filtres qui ont au moins une association
+  const available = MAIN_CAUSES.filter((c) => all.some((a) => mainCauseSlugs(a).includes(c.slug)));
+
+  const chip = (active: boolean) =>
+    `rounded-full border px-3 py-1 text-sm ${active ? "border-foret bg-foret text-creme" : "border-sable bg-white hover:border-foret"}`;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold text-foret">Associations</h1>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {associations.map((a) => (
-          <li key={a.id}>
-            <Link
-              href={`/associations/${a.slug}`}
-              className="block h-full rounded-2xl border border-sable bg-white p-5 hover:border-foret"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="font-semibold">{associationName(a)}</h2>
-                {a.isDemo && <DemoBadge />}
-              </div>
-              {a.city && <p className="mt-1 text-sm text-encre/70">{a.city}</p>}
-              {a.purpose && <p className="mt-3 text-sm">{a.purpose}</p>}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {a.tags.map(({ tag }) => (
-                  <span key={tag.id} className="rounded-full bg-sauge-clair px-2.5 py-0.5 text-xs">
-                    {tag.label}
-                  </span>
-                ))}
-              </div>
-            </Link>
-          </li>
+      <header>
+        <h1 className="text-3xl font-semibold text-foret">Les associations</h1>
+        <p className="mt-2">Chaque association a été vérifiée, et son lien de don a été testé.</p>
+      </header>
+
+      <nav aria-label="Filtrer par cause" className="flex flex-wrap gap-2">
+        <Link href="/associations" className={chip(!selected)} aria-current={!selected ? "page" : undefined}>
+          Toutes
+        </Link>
+        {available.map((c) => (
+          <Link
+            key={c.slug}
+            href={`/associations?cause=${c.slug}`}
+            className={chip(selected === c.slug)}
+            aria-current={selected === c.slug ? "page" : undefined}
+          >
+            {c.label}
+          </Link>
         ))}
-      </ul>
+      </nav>
+
+      {associations.length === 0 ? (
+        <p>Aucune association pour cette cause pour le moment.</p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {associations.map((a) => (
+            <li key={a.id}>
+              <AssociationCard association={a}>
+                <DonateButton association={a} size="sm" />
+              </AssociationCard>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
