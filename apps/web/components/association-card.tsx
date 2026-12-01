@@ -8,7 +8,7 @@ export function AssociationCard({ association: a, children }: { association: Ass
     <article className="flex h-full flex-col rounded-2xl border border-sable bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-semibold">
-          <Link href={`/associations/${a.id}`} className="hover:text-foret hover:underline">
+          <Link href={`/associations/${a.id}/`} className="hover:text-foret hover:underline">
             {a.nom}
           </Link>
         </h2>

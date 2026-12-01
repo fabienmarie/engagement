@@ -1,85 +1,105 @@
-# Lancer Donnons Ensemble
+# Lancer et publier Donnons Ensemble
 
 Version « Décembre » : le site lit la liste des associations dans le Google Sheet
-**Donnons Ensemble — Associations** (onglet `Associations`). Il n'y a pas de base de données à installer.
+**Donnons Ensemble — Associations** (onglet `Associations`). Il n'y a pas de base de données.
+Le site est publié sur **GitHub Pages** : ce sont des pages fixes, reconstruites automatiquement toutes les heures.
 
-## Prérequis (une seule fois)
+## Mettre le site en ligne sur GitHub Pages (une seule fois)
 
-- Node.js 20 ou plus (LTS recommandée) : vérifier avec `node -v`
-- Git : vérifier avec `git --version`
+### 1. Publier l'onglet « Associations » du tableur
 
-## Installation
+1. Dans le Google Sheet : menu **Fichier → Partager → Publier sur le Web**.
+2. Première liste : l'onglet **Associations** (et non « Document entier »).
+3. Seconde liste : **Valeurs séparées par des virgules (.csv)**.
+4. **Publier**, confirmer, puis copier l'adresse affichée.
 
-Depuis la racine du dépôt :
+Seul l'onglet `Associations` devient public. Les onglets `Suivi` et `Listes` restent privés.
 
-```bash
-npm install
-```
+### 2. Rendre le dépôt public
 
-## Lancer le site en local
+GitHub Pages gratuit ne fonctionne qu'avec un dépôt public. Le dépôt ne contient aucun mot de passe.
 
-```bash
-npm run dev
-```
+**Settings → General → tout en bas, Danger Zone → Change repository visibility → Make public.**
 
-Puis ouvrir http://localhost:3000.
+### 3. Donner l'adresse du tableur à GitHub
 
-Sans configuration, le site affiche les associations **fictives** du fichier
-`apps/web/data/associations-exemple.csv`. C'est normal : cela permet de travailler sans toucher au vrai tableur.
+**Settings → Secrets and variables → Actions → onglet Variables → New repository variable**
 
-## Brancher le vrai tableur
+- Name : `SHEET_CSV_URL`
+- Value : l'adresse copiée à l'étape 1
 
-### 1. Publier l'onglet « Associations » (une seule fois)
+Sans cette variable, la publication s'arrête volontairement (pour ne jamais mettre en ligne les associations fictives).
 
-Dans le Google Sheet :
+### 4. Activer GitHub Pages
 
-1. Menu **Fichier → Partager → Publier sur le Web**.
-2. Dans la première liste, choisir l'onglet **Associations** (et non « Document entier »).
-3. Dans la seconde liste, choisir **Valeurs séparées par des virgules (.csv)**.
-4. Cliquer sur **Publier**, confirmer, puis copier l'adresse affichée.
+**Settings → Pages → Build and deployment → Source : GitHub Actions.**
 
-Seul l'onglet `Associations` devient public. Les onglets `Suivi` (contacts, notes) et `Listes` restent privés.
+### 5. Ajouter la publication automatique
 
-### 2. Donner l'adresse au site
+GitHub n'autorise pas les outils extérieurs à créer ce fichier : il faut le créer à la main, une seule fois.
 
-Créer le fichier `apps/web/.env.local` (Windows : `copy` au lieu de `cp`) :
+1. Ouvrir le fichier `docs/publication/publier-site.yml` du dépôt, cliquer sur l'icône **Copy raw file**.
+2. Revenir à l'accueil du dépôt : **Add file → Create new file**.
+3. Nom du fichier : `.github/workflows/publier-site.yml` (les `/` créent les dossiers tout seuls).
+4. Coller le contenu, puis **Commit changes… → Commit changes**.
 
-```bash
-cp apps/web/.env.example apps/web/.env.local
-```
+### 6. Vérifier la première publication
 
-Puis coller l'adresse copiée après `SHEET_CSV_URL=` dans ce fichier, et relancer `npm run dev`.
+L'ajout du fichier lance automatiquement une première publication. Dans l'onglet **Actions**, attendre la coche
+verte de « Publier le site » (2 à 3 minutes). Le site est alors en ligne à l'adresse affichée dans
+**Settings → Pages** (par défaut : `https://fabienmarie.github.io/engagement/`).
 
-Sur l'hébergeur, la même adresse se renseigne dans les « variables d'environnement » du projet, sous le nom
-`SHEET_CSV_URL`.
+## Mettre à jour le site
 
-## Ce que le site affiche
+- **Modifier une association** : modifier le tableur. Le site est reconstruit **toutes les heures**.
+  Pour aller plus vite : **Actions → Publier le site → Run workflow**.
+- **Modifier le code** : chaque modification envoyée sur la branche `main` republie le site.
+- Si une publication échoue (tableur inaccessible, erreur dans le code), **la version déjà en ligne reste affichée**.
+  Le détail de l'erreur est visible dans l'onglet **Actions**.
 
-Une ligne du tableur apparaît sur le site seulement si :
+## Une ligne du tableur apparaît sur le site seulement si
 
 - la colonne `publie` vaut **Oui** ;
 - `id` et `nom_affiche` sont remplis ;
 - `lien_don` commence par `https://` ;
 - `statut_actif` ne vaut pas « Fermée ».
 
-Après une modification du tableur, le site se met à jour en **5 minutes environ** (le temps que Google
-republie le CSV, puis que le site relise le tableur).
+## Les pages du site
 
 | Page | Adresse |
 |---|---|
 | Accueil | `/` |
-| Questionnaire | `/decouvrir` |
-| Résultats (les réponses sont dans l'adresse) | `/resultats` |
-| Annuaire, avec filtre par cause | `/associations` |
-| Fiche d'une association | `/associations/<id>` (exemple : `/associations/001`) |
-| Méthode, confidentialité, mentions légales | `/methode` |
+| Questionnaire | `/decouvrir/` |
+| Résultats (les réponses sont dans l'adresse, le classement se calcule dans le navigateur) | `/resultats/` |
+| Annuaire, avec filtre par cause | `/associations/` |
+| Fiche d'une association | `/associations/<id>/` (exemple : `/associations/001/`) |
+| Méthode, confidentialité, mentions légales | `/methode/` |
 
-## Avant la mise en ligne
+## Nom de domaine personnalisé (facultatif)
 
-- Compléter les mentions légales dans `apps/web/app/(public)/methode/page.tsx` (éditeur, hébergeur, contact).
+Dans **Settings → Pages → Custom domain**, saisir le domaine (par exemple `donnonsensemble.fr`), puis suivre les
+instructions de GitHub pour le réglage DNS chez le bureau d'enregistrement. Rien à changer dans le code :
+la publication détecte le domaine et adapte les adresses toute seule.
+
+## Travailler en local (facultatif)
+
+Prérequis : Node.js 20 ou plus (`node -v`).
+
+```bash
+npm install --ignore-scripts
+npm run dev
+```
+
+Puis ouvrir http://localhost:3000. Sans configuration, le site affiche les associations **fictives** de
+`apps/web/data/associations-exemple.csv`. Pour voir le vrai tableur, créer `apps/web/.env.local` à partir de
+`apps/web/.env.example` et y coller l'adresse CSV après `SHEET_CSV_URL=`.
+
+## Avant l'annonce publique
+
+- Compléter les mentions légales dans `apps/web/app/(public)/methode/page.tsx` (éditeur, contact).
 - Supprimer les lignes `[Exemple]` du tableur.
 
 ## Et la base de données ?
 
 Le paquet `packages/db` (Prisma / SQLite) reste dans le dépôt pour la version suivante (imports automatiques,
-back-office). Le site de décembre ne l'utilise plus.
+back-office). Le site de décembre ne l'utilise pas.

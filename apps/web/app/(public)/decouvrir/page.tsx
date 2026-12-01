@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/base-path";
 import { STEPS } from "@/lib/questionnaire";
 
 export const metadata = { title: "Ce qui compte pour vous · Donnons Ensemble" };
@@ -11,7 +12,7 @@ export default function DecouvrirPage() {
         <p className="mt-2">Toutes les questions sont facultatives. Vos réponses ne sont pas enregistrées.</p>
       </header>
 
-      <form action="/resultats" method="get" className="space-y-6">
+      <form action={`${BASE_PATH}/resultats/`} method="get" className="space-y-6">
         {STEPS.map((step) => (
           <fieldset key={step.id} className="rounded-2xl border border-sable bg-white p-6">
             <legend className="px-1 text-lg font-semibold">{step.title}</legend>
