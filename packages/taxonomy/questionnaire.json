@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "Questionnaire aligné sur la maquette (6 étapes). Tout est facultatif. Les options 'disabled' sont affichées mais non sélectionnables (version bêta).",
+  "version": 2,
+  "note": "Questionnaire aligné sur la maquette. Tout est facultatif. Les options 'disabled' sont affichées mais non sélectionnables (version bêta). v2 : « Près de chez moi » désactivé tant que le site ne connaît pas l'adresse du visiteur ; les distances se mesurent depuis le centre de Nantes.",
   "steps": [
     { "id": "causes", "dimension": "CAUSES", "multiple": true, "title": "Quelles causes vous tiennent à cœur ?", "options": [
       { "id": "environnement", "label": "Environnement et protection du vivant", "tags": ["environnement-vivant"] },
@@ -26,7 +26,7 @@
       { "id": "droits", "label": "Défendre des droits", "tags": ["plaidoyer"] },
       { "id": "recherche", "label": "Financer la recherche", "tags": ["recherche"] } ] },
     { "id": "lieu", "dimension": "TERRITORY", "multiple": false, "title": "Où se situe l'association qui vous touche ?", "options": [
-      { "id": "quartier", "label": "Près de chez moi", "radiusKm": 5 },
+      { "id": "quartier", "label": "Près de chez moi", "radiusKm": 5, "disabled": true, "note": "Bientôt disponible" },
       { "id": "metropole", "label": "Dans la métropole de Nantes", "radiusKm": 25 },
       { "id": "departement", "label": "En Loire-Atlantique", "radiusKm": 80 },
       { "id": "france", "label": "Partout en France (bêta)", "disabled": true, "note": "Indisponible pour l'instant" } ] },

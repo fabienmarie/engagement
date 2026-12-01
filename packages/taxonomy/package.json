@@ -1,0 +1,6 @@
+{
+  "name": "@donnons-ensemble/taxonomy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Causes, valeurs, actions et questionnaire (JSON versionné)"
+}
